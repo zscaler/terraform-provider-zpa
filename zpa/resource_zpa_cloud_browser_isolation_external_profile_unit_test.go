@@ -1,8 +1,11 @@
 package zpa
 
 import (
+	"context"
 	"strings"
 	"testing"
+
+	"github.com/hashicorp/terraform-plugin-sdk/v2/terraform"
 
 	"github.com/zscaler/zscaler-sdk-go/v3/tests/unit/common"
 	"github.com/zscaler/zscaler-sdk-go/v3/zscaler/zpa/services/cloudbrowserisolation/cbiprofilecontroller"
@@ -99,5 +102,136 @@ func TestResourceCBIExternalProfile_RequiresTwoRegions(t *testing.T) {
 	}
 	if n := len(fx.api.Server.AllRequests()); n != 0 {
 		t.Errorf("no API call may be made, got %d", n)
+	}
+}
+
+func cbiProfileConfigWithDeepLink(deepLink map[string]any) map[string]any {
+	config := cbiProfileConfig()
+	controls := config["security_controls"].([]any)[0].(map[string]any)
+	controls["deep_link"] = []any{deepLink}
+	return config
+}
+
+func securityControlsBody(t *testing.T, body map[string]any) map[string]any {
+	t.Helper()
+	controls, ok := body["securityControls"].(map[string]any)
+	if !ok {
+		t.Fatalf("request has no securityControls: %v", body)
+	}
+	return controls
+}
+
+// A disabled deep_link block (enabled = false, applications = []) is sent with
+// enabled=false spelled out. Sending "deepLink": {} gets
+// "securityControls.deepLink.enabled is required", and leaving deepLink out
+// keeps deep linking on.
+func TestResourceCBIExternalProfile_UpdateSendsDisabledDeepLink(t *testing.T) {
+	fx := newUnitFixture(t)
+	fx.on("GET", cbiPath("profiles", "p1"), common.SuccessResponse(cbiProfileResponse()))
+	fx.on("PUT", cbiPath("profiles", "p1"), common.NoContentResponse())
+
+	disabled := cbiProfileConfigWithDeepLink(map[string]any{"enabled": false, "applications": []any{}})
+	d := fx.updateData(resourceCBIExternalProfile(), "p1", cbiProfileConfig(), disabled)
+	fx.run(resourceCBIExternalProfileUpdate, d)
+
+	controls := securityControlsBody(t, fx.body("PUT", cbiPath("profiles", "p1")))
+	assertDisabledDeepLink(t, controls["deepLink"])
+}
+
+func assertDisabledDeepLink(t *testing.T, got any) {
+	t.Helper()
+	dl, ok := got.(map[string]any)
+	if !ok {
+		t.Fatalf("deepLink must be sent as an object, got %v", got)
+	}
+	if enabled, ok := dl["enabled"]; !ok || enabled != false {
+		t.Errorf("deepLink.enabled must be sent as false, got %v", dl)
+	}
+	if apps, ok := dl["applications"].([]any); !ok || len(apps) != 0 {
+		t.Errorf("deepLink.applications must be sent as [], got %v", dl)
+	}
+}
+
+// deep_link is Optional+Computed, so after the block is removed from config the
+// prior state value is still read during update. It must still be well formed.
+func TestResourceCBIExternalProfile_UpdateSendsDeepLinkKeptInState(t *testing.T) {
+	fx := newUnitFixture(t)
+	fx.on("GET", cbiPath("profiles", "p1"), common.SuccessResponse(cbiProfileResponse()))
+	fx.on("PUT", cbiPath("profiles", "p1"), common.NoContentResponse())
+
+	state := cbiProfileConfigWithDeepLink(map[string]any{"enabled": false, "applications": []any{}})
+	config := cbiProfileConfig()
+	config["description"] = "changed"
+	d := fx.updateData(resourceCBIExternalProfile(), "p1", state, config)
+	fx.run(resourceCBIExternalProfileUpdate, d)
+
+	controls := securityControlsBody(t, fx.body("PUT", cbiPath("profiles", "p1")))
+	assertDisabledDeepLink(t, controls["deepLink"])
+}
+
+// Turning deep linking off on a profile that has it on (the plan shows
+// enabled = true -> false) sends enabled=false and clears the applications.
+func TestResourceCBIExternalProfile_UpdateDisablesDeepLink(t *testing.T) {
+	fx := newUnitFixture(t)
+	fx.on("GET", cbiPath("profiles", "p1"), common.SuccessResponse(cbiProfileResponse()))
+	fx.on("PUT", cbiPath("profiles", "p1"), common.NoContentResponse())
+
+	state := cbiProfileConfigWithDeepLink(map[string]any{"enabled": true, "applications": []any{"test", "test1"}})
+	config := cbiProfileConfigWithDeepLink(map[string]any{"enabled": false, "applications": []any{}})
+	d := fx.updateData(resourceCBIExternalProfile(), "p1", state, config)
+	fx.run(resourceCBIExternalProfileUpdate, d)
+
+	controls := securityControlsBody(t, fx.body("PUT", cbiPath("profiles", "p1")))
+	assertDisabledDeepLink(t, controls["deepLink"])
+}
+
+func TestResourceCBIExternalProfile_CreateSendsEnabledDeepLink(t *testing.T) {
+	fx := newUnitFixture(t)
+	resp := cbiProfileResponse()
+	resp.SecurityControls.DeepLink = &cbiprofilecontroller.DeepLink{Enabled: true, Applications: []string{"app1", "app2"}}
+	fx.on("POST", cbiPath("profiles"), common.CreatedResponse(resp))
+	fx.on("GET", cbiPath("profiles", "p1"), common.SuccessResponse(resp))
+
+	config := cbiProfileConfigWithDeepLink(map[string]any{"enabled": true, "applications": []any{"app1", "app2"}})
+	d := fx.resourceData(resourceCBIExternalProfile(), "", config)
+	fx.run(resourceCBIExternalProfileCreate, d)
+
+	controls := securityControlsBody(t, fx.body("POST", cbiPath("profiles")))
+	assertSubset(t, "deepLink", controls["deepLink"], map[string]any{
+		"enabled": true, "applications": []any{"app1", "app2"},
+	})
+	assertState(t, d, map[string]any{
+		"security_controls": []any{map[string]any{
+			"deep_link": []any{map[string]any{"enabled": true, "applications": []any{"app1", "app2"}}},
+		}},
+	})
+}
+
+// When the API leaves deepLink out, state records an explicit disabled block,
+// so a config with deep_link { enabled = false } plans no change.
+func TestResourceCBIExternalProfile_DisabledDeepLinkHasNoDiff(t *testing.T) {
+	fx := newUnitFixture(t)
+	fx.on("GET", cbiPath("profiles", "p1"), common.SuccessResponse(cbiProfileResponse()))
+
+	config := cbiProfileConfigWithDeepLink(map[string]any{"enabled": false, "applications": []any{}})
+	r := resourceCBIExternalProfile()
+	d := fx.resourceData(r, "p1", config)
+	fx.run(resourceCBIExternalProfileRead, d)
+	assertState(t, d, map[string]any{
+		"security_controls": []any{map[string]any{
+			"deep_link": []any{map[string]any{"enabled": false}},
+		}},
+	})
+
+	planned, err := r.Diff(context.Background(), d.State(), terraform.NewResourceConfigRaw(config), fx.client)
+	if err != nil {
+		t.Fatalf("plan failed: %v", err)
+	}
+	if planned != nil && !planned.Empty() {
+		for k, a := range planned.Attributes {
+			if strings.Contains(k, "deep_link") {
+				t.Errorf("unexpected deep_link diff %s: %q -> %q", k, a.Old, a.New)
+			}
+		}
 	}
 }

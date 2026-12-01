@@ -1,5 +1,19 @@
 # Changelog
 
+## 4.4.19 (November 30, 2026)
+
+### Notes
+
+- Release date: **(November 30, 2026)**
+- Supported Terraform version: **v1.x**
+
+### Bug Fixes
+
+- [PR #712](https://github.com/zscaler/terraform-provider-zpa/pull/712) - `zpa_cloud_browser_isolation_external_profile`: a `security_controls.deep_link` block with `enabled = false` no longer fails with `invalid.request` `"securityControls.deepLink.enabled" is required`. The block was sent as `"deepLink": {}`, including when it was removed from the configuration but still in state. A `deep_link` block is now always sent with `enabled` and `applications`, and an empty block is sent as disabled.
+- [PR #712](https://github.com/zscaler/terraform-provider-zpa/pull/712) - `zpa_cloud_browser_isolation_external_profile`: changing `deep_link.enabled` from `true` to `false` now turns deep linking off and clears `applications`.
+- [PR #712](https://github.com/zscaler/terraform-provider-zpa/pull/712) - `zpa_cloud_browser_isolation_external_profile` resource and data source: when the API returns no `deepLink`, `deep_link` is read as `enabled = false` with no applications, so a configuration with `deep_link { enabled = false }` no longer shows a change on every plan.
+- [PR #712](https://github.com/zscaler/terraform-provider-zpa/pull/712) - Upgraded to [Zscaler SDK GO v3.8.63](https://github.com/zscaler/zscaler-sdk-go/releases/tag/v3.8.63) and Terraform Plugin SDK v2.41.1.
+
 ## 4.4.18 (November 16, 2026)
 
 ### Notes

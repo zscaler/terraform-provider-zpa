@@ -280,12 +280,22 @@ func flattenSecurityControls(securityControls *cbiprofilecontroller.SecurityCont
 		return []interface{}{}
 	}
 
-	deepLink := []interface{}{}
+	// The API omits deepLink when deep linking is disabled. Report that as an
+	// explicit disabled block so a config with `deep_link { enabled = false }`
+	// matches state instead of showing a diff on every plan.
+	deepLink := []interface{}{map[string]interface{}{
+		"enabled":      false,
+		"applications": []string{},
+	}}
 	if securityControls.DeepLink != nil {
-		deepLink = append(deepLink, map[string]interface{}{
+		applications := securityControls.DeepLink.Applications
+		if applications == nil {
+			applications = []string{}
+		}
+		deepLink = []interface{}{map[string]interface{}{
 			"enabled":      securityControls.DeepLink.Enabled,
-			"applications": securityControls.DeepLink.Applications,
-		})
+			"applications": applications,
+		}}
 	}
 
 	watermark := []interface{}{}
