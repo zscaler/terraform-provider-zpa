@@ -453,15 +453,7 @@ func expandCBISecurityControls(d *schema.ResourceData) *cbiprofilecontroller.Sec
 	if len(profiles) > 0 {
 		profile := profiles[0].(map[string]interface{})
 
-		deepLinkObj, deepLinkExists := profile["deep_link"].([]interface{})
-		var deepLink *cbiprofilecontroller.DeepLink
-		if deepLinkExists && len(deepLinkObj) > 0 {
-			deepLinkData := deepLinkObj[0].(map[string]interface{})
-			deepLink = &cbiprofilecontroller.DeepLink{
-				Enabled:      deepLinkData["enabled"].(bool),
-				Applications: SetToStringSlice(deepLinkData["applications"].(*schema.Set)),
-			}
-		}
+		deepLink := expandCBIDeepLink(profile["deep_link"])
 
 		watermarkObj, watermarkExists := profile["watermark"].([]interface{})
 		var watermark *cbiprofilecontroller.Watermark
@@ -489,6 +481,28 @@ func expandCBISecurityControls(d *schema.ResourceData) *cbiprofilecontroller.Sec
 		}
 	}
 	return nil
+}
+
+// expandCBIDeepLink sends the deep_link block with "enabled" always set.
+// The API rejects a deepLink object without "enabled" ("securityControls.deepLink.enabled
+// is required"), and an update that leaves deepLink out keeps the current setting,
+// so turning deep linking off requires sending {"enabled": false, "applications": []}.
+// An empty block (deep_link {}) is treated as disabled.
+func expandCBIDeepLink(raw interface{}) *cbiprofilecontroller.DeepLink {
+	deepLinkObj, ok := raw.([]interface{})
+	if !ok || len(deepLinkObj) == 0 {
+		return nil
+	}
+	deepLink := &cbiprofilecontroller.DeepLink{Applications: []string{}}
+	deepLinkData, ok := deepLinkObj[0].(map[string]interface{})
+	if !ok {
+		return deepLink
+	}
+	deepLink.Enabled, _ = deepLinkData["enabled"].(bool)
+	if apps, ok := deepLinkData["applications"].(*schema.Set); ok && apps != nil && apps.Len() > 0 {
+		deepLink.Applications = SetToStringSlice(apps)
+	}
+	return deepLink
 }
 
 func expandCBIDebugMode(d *schema.ResourceData) *cbiprofilecontroller.DebugMode {
