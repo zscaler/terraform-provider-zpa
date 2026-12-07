@@ -330,10 +330,6 @@ func resourceApplicationSegmentInspectionCreate(ctx context.Context, d *schema.R
 
 	req := expandInspectionApplicationSegment(ctx, d, zClient, "")
 
-	if err := validateAppPorts(req.SelectConnectorCloseToApp, req.UDPAppPortRange, req.UDPPortRanges); err != nil {
-		return diag.FromErr(err)
-	}
-
 	log.Printf("[INFO] Creating application segment request\n%+v\n", req)
 	if req.SegmentGroupID == "" {
 		log.Println("[ERROR] Please provide a valid segment group for the application segment")
@@ -442,10 +438,6 @@ func resourceApplicationSegmentInspectionUpdate(ctx context.Context, d *schema.R
 	// Pass the id so the expand resolves the tcp_port_range/tcp_port_ranges
 	// ambiguity against the remote resource instead of a stale computed block.
 	req := expandInspectionApplicationSegment(ctx, d, zClient, id)
-
-	if err := validateAppPorts(req.SelectConnectorCloseToApp, req.UDPAppPortRange, req.UDPPortRanges); err != nil {
-		return diag.FromErr(err)
-	}
 
 	_, err = applicationsegmentinspection.Update(ctx, service, id, &req)
 	if err != nil {

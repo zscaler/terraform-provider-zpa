@@ -12,9 +12,20 @@ Track all ZPA Terraform provider's releases. New resources, features, and bug fi
 
 ---
 
-``Last updated: v4.4.19``
+``Last updated: v4.4.20``
 
 ---
+
+## 4.4.20 (December 7, 2026)
+
+### Notes
+
+- Release date: **(December 7, 2026)**
+- Supported Terraform version: **v1.x**
+
+### Enhancements
+
+- [PR #715](https://github.com/zscaler/terraform-provider-zpa/pull/715) - `zpa_application_segment`, `zpa_application_segment_browser_access`, `zpa_application_segment_inspection` and `zpa_application_segment_pra`: UDP ports can now be configured together with `select_connector_close_to_app = true` ([issue #713](https://github.com/zscaler/terraform-provider-zpa/issues/713)). App Connector Closest to App now supports UDP applications in Limited Availability. The provider rejected the configuration before calling the API with `the protocol configuration for the application is invalid. App Connector Closest to App supports only TCP applications`; the check is removed, and the API decides whether the tenant supports it.
 
 ## 4.4.19 (November 30, 2026)
 

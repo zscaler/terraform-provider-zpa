@@ -307,10 +307,6 @@ func resourceApplicationSegmentCreate(ctx context.Context, d *schema.ResourceDat
 
 	req := expandApplicationSegmentRequest(ctx, d, zClient, "")
 
-	if err := validateAppPorts(req.SelectConnectorCloseToApp, req.UDPAppPortRange, req.UDPPortRanges); err != nil {
-		return diag.FromErr(err)
-	}
-
 	log.Printf("[INFO] Creating application segment request\n%+v\n", req)
 	if req.SegmentGroupID == "" {
 		log.Println("[ERROR] Please provide a valid segment group for the application segment")
@@ -438,10 +434,6 @@ func resourceApplicationSegmentUpdate(ctx context.Context, d *schema.ResourceDat
 	id := d.Id()
 	log.Printf("[INFO] Updating application segment ID: %v\n", id)
 	req := expandApplicationSegmentRequest(ctx, d, zClient, id)
-
-	if err := validateAppPorts(req.SelectConnectorCloseToApp, req.UDPAppPortRange, req.UDPPortRanges); err != nil {
-		return diag.FromErr(err)
-	}
 
 	if d.HasChange("segment_group_id") && req.SegmentGroupID == "" {
 		log.Println("[ERROR] Please provide a valid segment group for the application segment")

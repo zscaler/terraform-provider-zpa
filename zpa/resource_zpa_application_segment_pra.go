@@ -319,10 +319,6 @@ func resourceApplicationSegmentPRACreate(ctx context.Context, d *schema.Resource
 
 	req := expandSRAApplicationSegment(ctx, d, zClient, "", nil)
 
-	if err := validateAppPorts(req.SelectConnectorCloseToApp, req.UDPAppPortRange, req.UDPPortRanges); err != nil {
-		return diag.FromErr(err)
-	}
-
 	log.Printf("[INFO] Creating application segment request\n%+v\n", req)
 	resp, _, err := applicationsegmentpra.Create(ctx, service, req)
 	if err != nil {
@@ -426,10 +422,6 @@ func resourceApplicationSegmentPRAUpdate(ctx context.Context, d *schema.Resource
 	// Prepare the request payload for the update. Apps that already exist keep
 	// their app_id and pra_app_id, matched by domain.
 	req := expandSRAApplicationSegment(ctx, d, zClient, id, resp)
-
-	if err := validateAppPorts(req.SelectConnectorCloseToApp, req.UDPAppPortRange, req.UDPPortRanges); err != nil {
-		return diag.FromErr(err)
-	}
 
 	_, err = applicationsegmentpra.Update(ctx, service, id, &req)
 	if err != nil {
