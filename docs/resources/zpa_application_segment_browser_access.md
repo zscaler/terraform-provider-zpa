@@ -193,7 +193,7 @@ In addition to all arguments above, the following attributes are exported:
 - `certificate_name` - (String) - Name of the BA certificate. Refer to the data source documentation for [`zpa_ba_certificate`](https://github.com/zscaler/terraform-provider-zpa/blob/master/docs/data-sources/zpa_ba_certificate.md)
 - `tcp_keep_alive` (String) Supported values: ``1`` for Enabled and ``0`` for Disabled
 
-- `select_connector_close_to_app` - (Boolean) Whether the App Connector is closest to the application (true) or closest to the user (false). Supported values: `true`, `false`
+- `select_connector_close_to_app` - (Boolean) Whether the App Connector is closest to the application (true) or closest to the user (false). Supported values: `true`, `false` With `true`, the segment can use UDP ports as well as TCP ports: App Connector Closest to App for UDP applications is in Limited Availability and must be enabled for the ZPA tenant.
 
 - `use_in_dr_mode` - (Boolean) Whether or not the application resource is designated for disaster recovery. Supported values: `true`, `false`
 - `is_incomplete_dr_config` - (Boolean) Indicates whether or not the disaster recovery configuration is incomplete. Supported values: `true`, `false`

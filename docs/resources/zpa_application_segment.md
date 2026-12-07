@@ -301,7 +301,7 @@ Supported values: `EXCLUSIVE`, `INCLUSIVE`. [Learn More](https://help.zscaler.co
 - `tcp_keep_alive` (String) Whether the application is using TCP communication sockets or not. Supported values: ``1`` for Enabled and ``0`` for Disabled
 - `passive_health_enabled` - Indicates if passive health checks are enabled on the application. (Boolean) Supported values: `true`, `false`
 
-- `select_connector_close_to_app` (Boolean) Whether the App Connector is closest to the application (true) or closest to the user (false). Supported values: `true`, `false`
+- `select_connector_close_to_app` (Boolean) Whether the App Connector is closest to the application (true) or closest to the user (false). Supported values: `true`, `false` With `true`, the segment can use UDP ports as well as TCP ports: App Connector Closest to App for UDP applications is in Limited Availability and must be enabled for the ZPA tenant.
 
 - `use_in_dr_mode` - (Boolean) Supported values: `true`, `false`
 - `is_incomplete_dr_config` - (Boolean) Supported values: `true`, `false`

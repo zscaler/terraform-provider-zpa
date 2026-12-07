@@ -394,10 +394,6 @@ func resourceApplicationSegmentBrowserAccessCreate(ctx context.Context, d *schem
 
 	req := expandBrowserAccess(ctx, d, zClient, "")
 
-	if err := validateAppPorts(req.SelectConnectorCloseToApp, req.UDPAppPortRange, req.UDPPortRanges); err != nil {
-		return diag.FromErr(err)
-	}
-
 	log.Printf("[INFO] Creating browser access request\n%+v\n", req)
 
 	if req.SegmentGroupID == "" {
@@ -530,10 +526,6 @@ func resourceApplicationSegmentBrowserAccessUpdate(ctx context.Context, d *schem
 	}
 
 	// Validate the update request
-	if err := validateAppPorts(req.SelectConnectorCloseToApp, req.UDPAppPortRange, req.UDPPortRanges); err != nil {
-		return diag.FromErr(err)
-	}
-
 	// Step 4: Ensure segment_group_id is valid if changed
 	if d.HasChange("segment_group_id") && req.SegmentGroupID == "" {
 		log.Println("[ERROR] Please provide a valid segment group for the browser access application segment")
